@@ -1,0 +1,6 @@
+{
+  "name": "Qari Studio",
+  "description": "A modern spiritual Quran recitation recording studio with lossless 48kHz WAV capture, Studio Magic DSP enhancement, Mosque Reverb, multi-track editing, and AI vocal sweetening.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
