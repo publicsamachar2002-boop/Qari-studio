@@ -25,6 +25,7 @@ import { EditorSandbox } from './components/EditorSandbox';
 import { Footer } from './components/Footer';
 import { AuthModal } from './components/AuthModal';
 import { PrivacyModal } from './components/PrivacyModal';
+import { ShareModal } from './components/ShareModal';
 import { AdConsentChoice } from './components/AdSlot';
 
 const AD_CONSENT_KEY = 'qari_studio_ad_consent_v1';
@@ -54,6 +55,7 @@ export default function App() {
   const [user, setUser] = useState<LocalUserProfile | null>(() => getCurrentUser());
   const [authOpen, setAuthOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [adConsent, setAdConsent] = useState<AdConsentChoice>(() => readAdConsent());
 
   const previewCtxRef = useRef<AudioContext | null>(null);
@@ -286,6 +288,7 @@ export default function App() {
                 selectedStyleId={selectedStyleId}
                 adConsent={adConsent}
                 onOpenPrivacy={() => setPrivacyOpen(true)}
+                onOpenShare={() => setShareOpen(true)}
                 onSelectStyle={setSelectedStyleId}
                 onTogglePreview={handleTogglePreview}
                 onOpenEditor={handleOpenEditor}
@@ -336,6 +339,7 @@ export default function App() {
           <Footer
             onOpenPrivacy={() => setPrivacyOpen(true)}
             onOpenAuth={() => setAuthOpen(true)}
+            onOpenShare={() => setShareOpen(true)}
           />
         </div>
       </div>
@@ -364,6 +368,8 @@ export default function App() {
         onClearAllData={handleClearAllData}
         onClose={() => setPrivacyOpen(false)}
       />
+
+      <ShareModal open={shareOpen} onClose={() => setShareOpen(false)} />
     </div>
   );
 }

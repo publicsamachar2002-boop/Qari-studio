@@ -12,6 +12,7 @@ import {
   Download,
   Loader2,
   Check,
+  Share2,
 } from 'lucide-react';
 import {
   HERO_BACKDROP_PATH,
@@ -31,6 +32,7 @@ interface HomeViewProps {
   selectedStyleId: VocalStyleId;
   adConsent: AdConsentChoice;
   onOpenPrivacy: () => void;
+  onOpenShare: () => void;
   onSelectStyle: (styleId: VocalStyleId) => void;
   onTogglePreview: (rec: RecordingRecord) => void;
   onOpenEditor: (rec: RecordingRecord, applyStudioMagic?: boolean) => void;
@@ -48,6 +50,7 @@ export function HomeView({
   selectedStyleId,
   adConsent,
   onOpenPrivacy,
+  onOpenShare,
   onSelectStyle,
   onTogglePreview,
   onOpenEditor,
@@ -174,6 +177,14 @@ export function HomeView({
                   <Upload className="w-4 h-4" />
                   <span>{importing ? 'Importing...' : 'Import Audio'}</span>
                 </button>
+                <button
+                  type="button"
+                  onClick={onOpenShare}
+                  className="inline-flex items-center gap-2 px-5 py-3 min-h-[48px] rounded-xl bg-[#0F1726]/85 hover:bg-[#162033] text-[#3BC0BD] border border-[#2CA6A4]/30 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Share2 className="w-4 h-4" />
+                  <span>Share App</span>
+                </button>
               </div>
             </div>
           </div>
@@ -266,7 +277,15 @@ export function HomeView({
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={onOpenShare}
+                    className="inline-flex items-center gap-2 px-3.5 py-2 min-h-[40px] rounded-xl bg-[#162033] hover:bg-[#1E2B44] border border-[#2CA6A4]/25 text-[#3BC0BD] text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <Share2 className="w-3.5 h-3.5" />
+                    <span>Share</span>
+                  </button>
                   <button
                     type="button"
                     disabled={importing}
