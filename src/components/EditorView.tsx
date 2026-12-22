@@ -53,7 +53,7 @@ import {
   startAmbientSanctuaryDrone,
 } from '../lib/dspEngine';
 import { formatFileSize, formatTime, sanitizeFilename } from '../lib/formatters';
-import { triggerBlobDownload } from '../lib/downloadHelper';
+import { saveBlobReliably } from '../lib/downloadHelper';
 import { AdConsentChoice, AdSlot } from './AdSlot';
 import { WaveformTimeline } from './WaveformTimeline';
 
@@ -625,8 +625,8 @@ export function EditorView({
         backingBufferRef.current
       );
       const { blob, ext, actualLabel } = await exportAudioFile(rendered, exportFormat);
-      triggerBlobDownload(blob, `${sanitizeFilename(title)}.${ext}`);
-      setExportDoneMsg(`Downloaded ${actualLabel} (${formatFileSize(blob.size)})`);
+      const outcome = await saveBlobReliably(blob, `${sanitizeFilename(title)}.${ext}`);
+      setExportDoneMsg(`Saved ${actualLabel}: ${outcome.locationText} (${formatFileSize(blob.size)})`);
     } catch (err: unknown) {
       setExportDoneMsg(err instanceof Error ? err.message : 'Export failed.');
     } finally {
@@ -706,10 +706,10 @@ export function EditorView({
               setExportDoneMsg(null);
               setExportOpen(true);
             }}
-            className="inline-flex items-center gap-2 px-4 py-2 min-h-[40px] rounded-xl bg-[#162033] hover:bg-[#1E2B44] text-[#F3F4F6] border border-[#D4AF37]/30 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-4 py-2 min-h-[40px] rounded-xl bg-[#D4AF37] hover:bg-[#E5C45E] text-[#080D18] text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
           >
-            <Download className="w-3.5 h-3.5 text-[#E5C45E]" />
-            <span>Export</span>
+            <Download className="w-3.5 h-3.5" />
+            <span>Download</span>
           </button>
         </div>
       </div>
@@ -843,21 +843,23 @@ export function EditorView({
                       <button
                         type="button"
                         onClick={handleApplyTrim}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-xl bg-[#162033] hover:bg-[#1E2B44] text-[#CBD5E1] text-xs font-medium cursor-pointer whitespace-nowrap"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-xl bg-[#D4AF37]/15 hover:bg-[#D4AF37]/25 border border-[#D4AF37]/35 text-[#E5C45E] text-xs font-semibold cursor-pointer whitespace-nowrap"
                       >
                         <Crop className="w-3.5 h-3.5" />
-                        <span>Trim</span>
+                        <span>Trim Audio</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => {
+                          const start = Math.max(0, Math.min(currentTime, Math.max(0, duration - 0.5)));
+                          const end = Math.min(duration, start + Math.max(0.5, Math.min(3, duration * 0.25)));
                           setCutMode(true);
-                          setCutRange(null);
+                          setCutRange({ start, end });
                         }}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-xl bg-[#162033] hover:bg-[#1E2B44] text-[#CBD5E1] text-xs font-medium cursor-pointer whitespace-nowrap"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-xl bg-rose-500/12 hover:bg-rose-500/22 border border-rose-400/30 text-rose-300 text-xs font-semibold cursor-pointer whitespace-nowrap"
                       >
                         <Scissors className="w-3.5 h-3.5" />
-                        <span>Select Cut</span>
+                        <span>Cut Middle</span>
                       </button>
                     </>
                   ) : (
@@ -866,10 +868,10 @@ export function EditorView({
                         type="button"
                         disabled={!cutRange || cutRange.end - cutRange.start < 0.15}
                         onClick={handleApplyCut}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-semibold cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-semibold cursor-pointer disabled:opacity-50 whitespace-nowrap"
                       >
                         <Scissors className="w-3.5 h-3.5" />
-                        <span>Remove Selected</span>
+                        <span>Cut Out Selected</span>
                       </button>
                       <button
                         type="button"
@@ -889,6 +891,7 @@ export function EditorView({
                       type="button"
                       onClick={handleUndo}
                       aria-label="Undo last edit"
+                      title="Undo"
                       className="inline-flex items-center gap-1 px-2.5 py-2 min-h-[38px] rounded-xl bg-[#162033] hover:bg-[#1E2B44] text-[#E5C45E] text-xs cursor-pointer"
                     >
                       <Undo2 className="w-3.5 h-3.5" />
@@ -905,6 +908,147 @@ export function EditorView({
                     <RotateCcw className="w-3.5 h-3.5" />
                   </button>
                 </div>
+              </div>
+
+              {/* Precision Trim & Cut Slider Controls (Mobile & Touch Friendly) */}
+              <div className="rounded-2xl bg-[#080D18]/80 border border-[#94A3B8]/12 p-4 space-y-3">
+                {!cutMode ? (
+                  <>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold text-[#E5C45E] inline-flex items-center gap-1.5">
+                        <Crop className="w-3.5 h-3.5" />
+                        <span>Trim Audio (Keep Selection)</span>
+                      </span>
+                      <span className="font-mono-num text-[#CBD5E1]">
+                        Kept: {formatTime(Math.max(0, trimEnd - trimStart), true)}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="text-[#9CA8BC]">Start Time</span>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setTrimStart(Math.min(currentTime, Math.max(0, trimEnd - 0.2)))
+                              }
+                              className="text-[10px] text-[#3BC0BD] hover:text-[#5EEAD4] font-medium cursor-pointer"
+                            >
+                              Use Playhead
+                            </button>
+                            <span className="font-mono-num text-[#E5C45E] font-medium">
+                              {formatTime(trimStart, true)}
+                            </span>
+                          </div>
+                        </div>
+                        <input
+                          type="range"
+                          min={0}
+                          max={Math.max(0.2, duration)}
+                          step={0.05}
+                          value={trimStart}
+                          onChange={(e) => {
+                            const next = Math.min(Number(e.target.value), trimEnd - 0.2);
+                            setTrimStart(Math.max(0, next));
+                          }}
+                          className="studio-slider"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="text-[#9CA8BC]">End Time</span>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setTrimEnd(Math.max(currentTime, Math.min(duration, trimStart + 0.2)))
+                              }
+                              className="text-[10px] text-[#3BC0BD] hover:text-[#5EEAD4] font-medium cursor-pointer"
+                            >
+                              Use Playhead
+                            </button>
+                            <span className="font-mono-num text-[#E5C45E] font-medium">
+                              {formatTime(trimEnd, true)}
+                            </span>
+                          </div>
+                        </div>
+                        <input
+                          type="range"
+                          min={0}
+                          max={Math.max(0.2, duration)}
+                          step={0.05}
+                          value={trimEnd}
+                          onChange={(e) => {
+                            const next = Math.max(Number(e.target.value), trimStart + 0.2);
+                            setTrimEnd(Math.min(duration, next));
+                          }}
+                          className="studio-slider"
+                        />
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold text-rose-300 inline-flex items-center gap-1.5">
+                        <Scissors className="w-3.5 h-3.5" />
+                        <span>Select Part to Remove (Cut Out)</span>
+                      </span>
+                      <span className="font-mono-num text-rose-200">
+                        Removing: {formatTime(cutRange ? Math.max(0, cutRange.end - cutRange.start) : 0, true)}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="text-[#9CA8BC]">Cut From</span>
+                          <span className="font-mono-num text-rose-300 font-medium">
+                            {formatTime(cutRange?.start ?? 0, true)}
+                          </span>
+                        </div>
+                        <input
+                          type="range"
+                          min={0}
+                          max={Math.max(0.2, duration)}
+                          step={0.05}
+                          value={cutRange?.start ?? 0}
+                          onChange={(e) => {
+                            const curEnd = cutRange?.end ?? duration;
+                            const next = Math.min(Number(e.target.value), curEnd - 0.15);
+                            setCutRange({ start: Math.max(0, next), end: curEnd });
+                          }}
+                          className="studio-slider"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="text-[#9CA8BC]">Cut To</span>
+                          <span className="font-mono-num text-rose-300 font-medium">
+                            {formatTime(cutRange?.end ?? 0, true)}
+                          </span>
+                        </div>
+                        <input
+                          type="range"
+                          min={0}
+                          max={Math.max(0.2, duration)}
+                          step={0.05}
+                          value={cutRange?.end ?? 0}
+                          onChange={(e) => {
+                            const curStart = cutRange?.start ?? 0;
+                            const next = Math.max(Number(e.target.value), curStart + 0.15);
+                            setCutRange({ start: curStart, end: Math.min(duration, next) });
+                          }}
+                          className="studio-slider"
+                        />
+                      </div>
+                    </div>
+                  </>
+                )}
               </div>
             </section>
 

@@ -73,8 +73,8 @@ export function HomeView({
     setDownloadMsg(null);
     try {
       const result = await downloadSavedRecording(rec, 'wav16');
-      setDownloadMsg(`Downloaded ${result.filename} (${formatFileSize(result.sizeBytes)})`);
-      window.setTimeout(() => setDownloadMsg(null), 4000);
+      setDownloadMsg(`Saved: ${result.locationText} (${formatFileSize(result.sizeBytes)})`);
+      window.setTimeout(() => setDownloadMsg(null), 5000);
     } catch (err) {
       setDownloadMsg(err instanceof Error ? err.message : 'Download failed.');
     } finally {

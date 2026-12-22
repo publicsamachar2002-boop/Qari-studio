@@ -33,8 +33,8 @@ import {
   LiveDspChain,
   renderMasterAudioBuffer,
 } from '../lib/dspEngine';
-import { formatTime, sanitizeFilename } from '../lib/formatters';
-import { triggerBlobDownload } from '../lib/downloadHelper';
+import { formatFileSize, formatTime, sanitizeFilename } from '../lib/formatters';
+import { saveBlobReliably } from '../lib/downloadHelper';
 import { AdConsentChoice, AdSlot } from './AdSlot';
 
 interface RecorderViewProps {
@@ -64,6 +64,7 @@ export function RecorderView({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const [downloadMsg, setDownloadMsg] = useState<string | null>(null);
 
   // Live Echo & Reverb Settings right inside Recorder!
   const activeStylePreset = getStylePreset(selectedStyleId);
@@ -503,6 +504,7 @@ export function RecorderView({
     setPendingDuration(0);
     setElapsedSec(0);
     setLevelDb(-60);
+    setDownloadMsg(null);
     setStatus('idle');
   };
 
@@ -510,11 +512,33 @@ export function RecorderView({
     if (!pendingBuffer) return;
     setDownloading(true);
     setErrorMsg(null);
+    setDownloadMsg(null);
     try {
-      const fx = reviewBypassed ? { ...liveEffects, styleId: 'dry' as VocalStyleId, echoEnabled: false, mosquePreset: 'dry' as const, reverbMix: 0, shimmerAmount: 0 } : liveEffects;
-      const rendered = await renderMasterAudioBuffer(pendingBuffer, fx, 0, pendingBuffer.duration, null);
+      const fx = reviewBypassed
+        ? {
+            ...liveEffects,
+            styleId: 'dry' as VocalStyleId,
+            echoEnabled: false,
+            mosquePreset: 'dry' as const,
+            reverbMix: 0,
+            shimmerAmount: 0,
+          }
+        : liveEffects;
+      const rendered = await renderMasterAudioBuffer(
+        pendingBuffer,
+        fx,
+        0,
+        pendingBuffer.duration,
+        null
+      );
       const { blob, ext } = await exportAudioFile(rendered, 'wav16');
-      triggerBlobDownload(blob, `${sanitizeFilename(title || 'qari-recitation')}.${ext}`);
+      const outcome = await saveBlobReliably(
+        blob,
+        `${sanitizeFilename(title || 'qari-recitation')}.${ext}`
+      );
+      setDownloadMsg(
+        `Saved audio: ${outcome.locationText} (${formatFileSize(outcome.sizeBytes)})`
+      );
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : 'Download failed.');
     } finally {
@@ -844,6 +868,13 @@ export function RecorderView({
                   </div>
                 </div>
               </div>
+
+              {downloadMsg && (
+                <div className="flex items-center gap-2 rounded-xl bg-[#2CA6A4]/15 border border-[#2CA6A4]/35 px-4 py-2.5 text-xs text-[#A7F3D0]">
+                  <Check className="w-4 h-4 shrink-0 text-[#3BC0BD]" />
+                  <span>{downloadMsg}</span>
+                </div>
+              )}
 
               <div className="pt-2 flex flex-wrap items-center justify-between gap-2.5">
                 <button

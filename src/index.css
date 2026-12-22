@@ -118,3 +118,17 @@ input[type="range"].studio-slider-teal::-moz-range-thumb {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Safe-area spacing so mobile status bar / camera cutout never overlaps header logo */
+.safe-top-header {
+  padding-top: max(env(safe-area-inset-top, 0px), 10px);
+}
+@media (min-width: 768px) {
+  .safe-top-header {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+}
+
+.safe-bottom-nav {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}

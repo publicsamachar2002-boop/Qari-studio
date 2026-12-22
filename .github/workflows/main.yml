@@ -50,28 +50,58 @@ jobs:
 
       - name: Setup Android platform
         run: |
-          npm install --no-save --legacy-peer-deps @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          npm install --no-save --legacy-peer-deps @capacitor/cli@7 @capacitor/android@7
           rm -rf android
           npx cap add android
           npx cap sync android
 
-      - name: Add microphone permissions
+      - name: Add microphone and storage permissions
         run: |
-          if ! grep -q "android.permission.RECORD_AUDIO" android/app/src/main/AndroidManifest.xml; then
-            sed -i 's|</manifest>|    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n</manifest>|' android/app/src/main/AndroidManifest.xml
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if ! grep -q "android.permission.RECORD_AUDIO" "$MANIFEST"; then
+            sed -i 's|</manifest>|    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />\n</manifest>|' "$MANIFEST"
+          fi
+
+      - name: Prevent status bar from overlapping header
+        run: |
+          STYLES="android/app/src/main/res/values/styles.xml"
+          if [ -f "$STYLES" ]; then
+            sed -i 's|</style>|        <item name="android:statusBarColor">#080D18</item>\n        <item name="android:windowLightStatusBar">false</item>\n        <item name="android:navigationBarColor">#080D18</item>\n        <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>\n    </style>|' "$STYLES"
           fi
 
       - name: Apply Qari Studio launcher icon
         run: |
-          if [ -f public/pwa-512x512.png ] && command -v convert >/dev/null 2>&1; then
-            rm -rf android/app/src/main/res/mipmap-anydpi-v26
-            for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
-              name="${d%%:*}"; size="${d##*:}"
-              mkdir -p "android/app/src/main/res/mipmap-$name"
-              convert public/pwa-512x512.png -resize "${size}x${size}" "android/app/src/main/res/mipmap-$name/ic_launcher.png"
-              convert public/pwa-512x512.png -resize "${size}x${size}" "android/app/src/main/res/mipmap-$name/ic_launcher_round.png"
+          RES="android/app/src/main/res"
+          if [ -d "public/android-icons" ]; then
+            for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+              mkdir -p "$RES/mipmap-$d"
+              cp -f "public/android-icons/mipmap-$d/"*.png "$RES/mipmap-$d/"
             done
+          else
+            if ! command -v convert >/dev/null 2>&1; then
+              sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick
+            fi
+            SRC="public/assets/aistudio/Qari_Studio_Logo_2x_edfad233.png"
+            if [ ! -f "$SRC" ]; then
+              SRC="public/pwa-512x512.png"
+            fi
+            if [ -f "$SRC" ]; then
+              for item in mdpi:48:108 hdpi:72:162 xhdpi:96:216 xxhdpi:144:324 xxxhdpi:192:432; do
+                IFS=: read -r d leg fg <<< "$item"
+                safe=$(( fg * 72 / 100 ))
+                mkdir -p "$RES/mipmap-$d"
+                convert "$SRC" -resize "${leg}x${leg}" -background "#0A0B0D" -gravity center -extent "${leg}x${leg}" "$RES/mipmap-$d/ic_launcher.png"
+                convert "$SRC" -resize "${leg}x${leg}" -background "#0A0B0D" -gravity center -extent "${leg}x${leg}" "$RES/mipmap-$d/ic_launcher_round.png"
+                convert "$SRC" -resize "${safe}x${safe}" -background "#0A0B0D" -gravity center -extent "${fg}x${fg}" "$RES/mipmap-$d/ic_launcher_foreground.png"
+              done
+            fi
           fi
+          cat <<'EOF' > "$RES/values/ic_launcher_background.xml"
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#0A0B0D</color>
+          </resources>
+          EOF
 
       - name: Build Android APK
         working-directory: android

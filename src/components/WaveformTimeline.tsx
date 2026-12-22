@@ -217,11 +217,16 @@ export function WaveformTimeline({
                 setDragging('trimStart');
               }}
               title="Drag to trim start"
-              className="absolute top-0 bottom-0 w-3.5 -ml-1.5 flex items-center justify-center cursor-ew-resize z-20 group"
+              className="absolute top-0 bottom-0 w-7 -ml-3.5 flex items-center justify-center cursor-ew-resize z-20 group"
               style={{ left: `${startPct}%` }}
             >
-              <div className="w-1 h-full bg-[#D4AF37] rounded-full shadow" />
-              <div className="absolute w-3 h-7 rounded-sm bg-[#D4AF37] group-hover:bg-[#E5C45E]" />
+              <div className="w-[3px] h-full bg-[#D4AF37] rounded-full shadow" />
+              <div className="absolute top-1.5 px-1 py-0.5 rounded bg-[#D4AF37] text-[#080D18] text-[9px] font-bold leading-none shadow pointer-events-none">
+                S
+              </div>
+              <div className="absolute w-4 h-9 rounded-md bg-[#D4AF37] group-hover:bg-[#E5C45E] border border-[#080D18] flex items-center justify-center shadow-lg">
+                <div className="w-[2px] h-4 bg-[#080D18]/70 rounded-full" />
+              </div>
             </div>
           )}
 
@@ -234,11 +239,16 @@ export function WaveformTimeline({
                 setDragging('trimEnd');
               }}
               title="Drag to trim end"
-              className="absolute top-0 bottom-0 w-3.5 -ml-1.5 flex items-center justify-center cursor-ew-resize z-20 group"
+              className="absolute top-0 bottom-0 w-7 -ml-3.5 flex items-center justify-center cursor-ew-resize z-20 group"
               style={{ left: `${endPct}%` }}
             >
-              <div className="w-1 h-full bg-[#D4AF37] rounded-full shadow" />
-              <div className="absolute w-3 h-7 rounded-sm bg-[#D4AF37] group-hover:bg-[#E5C45E]" />
+              <div className="w-[3px] h-full bg-[#D4AF37] rounded-full shadow" />
+              <div className="absolute top-1.5 px-1 py-0.5 rounded bg-[#D4AF37] text-[#080D18] text-[9px] font-bold leading-none shadow pointer-events-none">
+                E
+              </div>
+              <div className="absolute w-4 h-9 rounded-md bg-[#D4AF37] group-hover:bg-[#E5C45E] border border-[#080D18] flex items-center justify-center shadow-lg">
+                <div className="w-[2px] h-4 bg-[#080D18]/70 rounded-full" />
+              </div>
             </div>
           )}
 

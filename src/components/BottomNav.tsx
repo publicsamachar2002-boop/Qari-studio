@@ -20,9 +20,9 @@ export function BottomNav({
   return (
     <nav
       aria-label="Mobile navigation"
-      className="md:hidden shrink-0 relative z-40 h-16 bg-[#080D18]/95 backdrop-blur-md border-t border-[#D4AF37]/15 shadow-[0_-4px_20px_rgba(0,0,0,0.35)]"
+      className="md:hidden shrink-0 relative z-40 safe-bottom-nav bg-[#080D18]/95 backdrop-blur-md border-t border-[#D4AF37]/15 shadow-[0_-4px_20px_rgba(0,0,0,0.35)]"
     >
-      <div className="grid grid-cols-4 h-full max-w-md mx-auto">
+      <div className="grid grid-cols-4 h-16 max-w-md mx-auto">
         <button
           type="button"
           onClick={() => onNavigate('home')}

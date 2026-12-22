@@ -26,8 +26,8 @@ export function TopBar({
   ];
 
   return (
-    <header className="shrink-0 relative z-30 h-14 md:h-16 bg-[#080D18]/95 backdrop-blur-md border-b border-[#D4AF37]/15 shadow-[0_4px_20px_rgba(0,0,0,0.35)]">
-      <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 sm:gap-8">
+    <header className="shrink-0 relative z-30 safe-top-header bg-[#080D18]/95 backdrop-blur-md border-b border-[#D4AF37]/15 shadow-[0_4px_20px_rgba(0,0,0,0.35)]">
+      <div className="max-w-7xl mx-auto h-14 md:h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 sm:gap-8">
         {/* Zone 1: Brand mark with custom Qari Studio logo */}
         <button
           type="button"
